@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Oil Painting Layer Guide</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Georgia', serif;
+    background: #0f0f1a;
+    color: #e0e0e0;
+    min-height: 100vh;
+  }
+
+  header {
+    text-align: center;
+    padding: 2.5rem 1rem 1.5rem;
+    border-bottom: 1px solid #2a2a3e;
+  }
+
+  header h1 {
+    font-size: 2rem;
+    color: #d4a574;
+    font-weight: 400;
+    letter-spacing: 0.05em;
+  }
+
+  header p {
+    color: #8888aa;
+    margin-top: 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  .upload-area {
+    max-width: 700px;
+    margin: 2rem auto;
+    padding: 3rem 2rem;
+    border: 2px dashed #3a3a5e;
+    border-radius: 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.3s, background 0.3s;
+  }
+
+  .upload-area:hover, .upload-area.drag-over {
+    border-color: #d4a574;
+    background: #1a1a2e;
+  }
+
+  .upload-area .icon { font-size: 3rem; margin-bottom: 1rem; }
+  .upload-area .label { font-size: 1.1rem; color: #aaa; }
+  .upload-area .sublabel { font-size: 0.85rem; color: #666; margin-top: 0.5rem; }
+
+  #file-input { display: none; }
+
+  #preview-section {
+    display: none;
+    max-width: 700px;
+    margin: 1.5rem auto;
+    text-align: center;
+  }
+
+  #preview-section canvas {
+    max-width: 100%;
+    border-radius: 8px;
+    border: 1px solid #2a2a3e;
+  }
+
+  #preview-section .ref-label {
+    color: #8888aa;
+    font-size: 0.85rem;
+    margin-top: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  #reset-btn {
+    margin-top: 1rem;
+    padding: 0.5rem 1.5rem;
+    background: none;
+    border: 1px solid #3a3a5e;
+    color: #aaa;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.9rem;
+    transition: border-color 0.3s, color 0.3s;
+  }
+
+  #reset-btn:hover { border-color: #d4a574; color: #d4a574; }
+
+  #progress {
+    display: none;
+    max-width: 700px;
+    margin: 1rem auto;
+    text-align: center;
+  }
+
+  #progress .bar-track {
+    height: 4px;
+    background: #1a1a2e;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 0.75rem;
+  }
+
+  #progress .bar-fill {
+    height: 100%;
+    background: #d4a574;
+    width: 0%;
+    transition: width 0.3s;
+  }
+
+  #progress .progress-text { color: #8888aa; font-size: 0.9rem; }
+
+  #layers-container {
+    max-width: 900px;
+    margin: 2rem auto;
+    padding: 0 1rem 3rem;
+    display: grid;
+    gap: 2rem;
+  }
+
+  .layer-card {
+    background: #16213e;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #1e2d4d;
+  }
+
+  .layer-card .card-header {
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border-bottom: 1px solid #1e2d4d;
+  }
+
+  .layer-num {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: #d4a574;
+    color: #0f0f1a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+
+  .layer-title {
+    font-size: 1.2rem;
+    color: #e8d5c0;
+  }
+
+  .layer-subtitle {
+    font-size: 0.85rem;
+    color: #7788aa;
+    margin-top: 2px;
+  }
+
+  .card-canvas-wrap {
+    padding: 1rem 1.5rem;
+    display: flex;
+    justify-content: center;
+  }
+
+  .card-canvas-wrap canvas {
+    max-width: 100%;
+    border-radius: 6px;
+  }
+
+  .palette-strip {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.75rem 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .palette-swatch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .swatch-color {
+    width: 36px; height: 36px;
+    border-radius: 6px;
+    border: 2px solid #2a2a3e;
+  }
+
+  .swatch-name {
+    font-size: 0.7rem;
+    color: #8888aa;
+    text-align: center;
+    max-width: 70px;
+    line-height: 1.2;
+  }
+
+  .card-body {
+    padding: 1rem 1.5rem 1.5rem;
+  }
+
+  .card-body h4 {
+    color: #d4a574;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+  }
+
+  .card-body p {
+    color: #bbb;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+  }
+
+  .tip-box {
+    background: #0f0f1a;
+    border-left: 3px solid #d4a574;
+    padding: 0.75rem 1rem;
+    border-radius: 0 6px 6px 0;
+    font-size: 0.85rem;
+    color: #aaa;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.5rem; }
+    .upload-area { margin: 1rem; padding: 2rem 1rem; }
+    .card-canvas-wrap { padding: 0.75rem; }
+    .card-body { padding: 0.75rem 1rem 1.25rem; }
+    .palette-strip { padding: 0.5rem 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Oil Painting Layer Guide</h1>
+  <p>Upload a reference photo and get a step-by-step breakdown of traditional oil painting layers</p>
+</header>
+
+<div class="upload-area" id="upload-area">
+  <div class="icon">🎨</div>
+  <div class="label">Drop your reference photo here, or click to browse</div>
+  <div class="sublabel">JPG, PNG, or WebP</div>
+  <input type="file" id="file-input" accept="image/*">
+</div>
+
+<div id="preview-section">
+  <div class="ref-label">Reference Photo</div>
+  <canvas id="preview-canvas"></canvas>
+  <br>
+  <button id="reset-btn">Choose a different photo</button>
+</div>
+
+<div id="progress">
+  <div class="progress-text" id="progress-text">Analyzing your image...</div>
+  <div class="bar-track"><div class="bar-fill" id="bar-fill"></div></div>
+</div>
+
+<div id="layers-container"></div>
+
+<script>
+const PAINT_COLORS = [
+  { name: "Titanium White", rgb: [255, 255, 255] },
+  { name: "Ivory Black", rgb: [30, 30, 30] },
+  { name: "Lamp Black", rgb: [20, 20, 25] },
+  { name: "Cadmium Yellow Light", rgb: [255, 230, 70] },
+  { name: "Cadmium Yellow", rgb: [255, 210, 30] },
+  { name: "Yellow Ochre", rgb: [210, 170, 60] },
+  { name: "Naples Yellow", rgb: [250, 220, 130] },
+  { name: "Raw Sienna", rgb: [195, 145, 60] },
+  { name: "Burnt Sienna", rgb: [138, 72, 35] },
+  { name: "Raw Umber", rgb: [115, 90, 50] },
+  { name: "Burnt Umber", rgb: [80, 50, 20] },
+  { name: "Cadmium Orange", rgb: [240, 130, 30] },
+  { name: "Cadmium Red", rgb: [210, 40, 30] },
+  { name: "Cadmium Red Deep", rgb: [170, 25, 20] },
+  { name: "Alizarin Crimson", rgb: [150, 20, 50] },
+  { name: "Venetian Red", rgb: [160, 60, 40] },
+  { name: "Indian Red", rgb: [140, 55, 45] },
+  { name: "Ultramarine Blue", rgb: [30, 40, 150] },
+  { name: "Cobalt Blue", rgb: [30, 80, 180] },
+  { name: "Cerulean Blue", rgb: [40, 130, 200] },
+  { name: "Phthalo Blue", rgb: [15, 30, 120] },
+  { name: "Prussian Blue", rgb: [20, 40, 80] },
+  { name: "Viridian", rgb: [30, 110, 80] },
+  { name: "Phthalo Green", rgb: [10, 90, 60] },
+  { name: "Sap Green", rgb: [70, 110, 40] },
+  { name: "Chromium Oxide Green", rgb: [90, 120, 70] },
+  { name: "Terre Verte", rgb: [100, 120, 80] },
+  { name: "Dioxazine Purple", rgb: [80, 20, 100] },
+  { name: "Payne's Gray", rgb: [70, 75, 90] },
+  { name: "Flesh Tint", rgb: [230, 180, 140] },
+  { name: "Unbleached Titanium", rgb: [230, 215, 185] },
+];
+
+function nearestPaintName(r, g, b) {
+  let best = PAINT_COLORS[0].name, bestDist = Infinity;
+  for (const p of PAINT_COLORS) {
+    const dr = r - p.rgb[0], dg = g - p.rgb[1], db = b - p.rgb[2];
+    const d = dr*dr + dg*dg + db*db;
+    if (d < bestDist) { bestDist = d; best = p.name; }
+  }
+  return best;
+}
+
+// --- Median-cut palette extraction ---
+function extractPalette(imageData, numColors) {
+  const data = imageData.data;
+  const pixels = [];
+  const step = Math.max(1, Math.floor(data.length / 4 / 10000));
+  for (let i = 0; i < data.length; i += step * 4) {
+    pixels.push([data[i], data[i+1], data[i+2]]);
+  }
+  let buckets = [pixels];
+  while (buckets.length < numColors) {
+    let widest = 0, widestRange = -1, widestCh = 0;
+    for (let b = 0; b < buckets.length; b++) {
+      for (let ch = 0; ch < 3; ch++) {
+        let mn = 255, mx = 0;
+        for (const p of buckets[b]) { mn = Math.min(mn, p[ch]); mx = Math.max(mx, p[ch]); }
+        if (mx - mn > widestRange) { widestRange = mx - mn; widest = b; widestCh = ch; }
+      }
+    }
+    const bkt = buckets[widest];
+    bkt.sort((a, b) => a[widestCh] - b[widestCh]);
+    const mid = Math.floor(bkt.length / 2);
+    buckets.splice(widest, 1, bkt.slice(0, mid), bkt.slice(mid));
+  }
+  return buckets.map(bkt => {
+    let r = 0, g = 0, b = 0;
+    for (const p of bkt) { r += p[0]; g += p[1]; b += p[2]; }
+    const n = bkt.length || 1;
+    return [Math.round(r/n), Math.round(g/n), Math.round(b/n)];
+  });
+}
+
+// --- Layer processing (cumulative — each builds on the last) ---
+const MAX_W = 800;
+
+let sourceCanvas, sourceCtx, sourceImageData, imgW, imgH;
+let prevLayerCanvas = null; // tracks the cumulative canvas state
+
+function initSource(img) {
+  const scale = Math.min(1, MAX_W / img.width);
+  imgW = Math.round(img.width * scale);
+  imgH = Math.round(img.height * scale);
+  sourceCanvas = document.createElement('canvas');
+  sourceCanvas.width = imgW;
+  sourceCanvas.height = imgH;
+  sourceCtx = sourceCanvas.getContext('2d');
+  sourceCtx.drawImage(img, 0, 0, imgW, imgH);
+  sourceImageData = sourceCtx.getImageData(0, 0, imgW, imgH);
+  prevLayerCanvas = null;
+
+  const preview = document.getElementById('preview-canvas');
+  preview.width = imgW;
+  preview.height = imgH;
+  preview.getContext('2d').drawImage(img, 0, 0, imgW, imgH);
+}
+
+function makeCanvas() {
+  const c = document.createElement('canvas');
+  c.width = imgW; c.height = imgH;
+  return c;
+}
+
+function copyCanvas(src) {
+  const c = makeCanvas();
+  c.getContext('2d').drawImage(src, 0, 0);
+  return c;
+}
+
+// Layer 1: Imprimatura — warm toned ground
+function processLayer1() {
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  const id = ctx.createImageData(imgW, imgH);
+  const d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const noise = (Math.random() - 0.5) * 20;
+    d[i]   = Math.min(255, Math.max(0, 138 + noise));
+    d[i+1] = Math.min(255, Math.max(0, 72 + noise * 0.5));
+    d[i+2] = Math.min(255, Math.max(0, 35 + noise * 0.3));
+    d[i+3] = 255;
+  }
+  ctx.putImageData(id, 0, 0);
+  prevLayerCanvas = copyCanvas(c);
+  return c;
+}
+
+// Layer 2: Grisaille painted onto the imprimatura
+function processLayer2() {
+  const c = copyCanvas(prevLayerCanvas);
+  const ctx = c.getContext('2d');
+  const prevData = prevLayerCanvas.getContext('2d').getImageData(0, 0, imgW, imgH).data;
+  const src = sourceImageData.data;
+  const id = ctx.createImageData(imgW, imgH);
+  const d = id.data;
+
+  for (let i = 0; i < d.length; i += 4) {
+    let L = 0.299 * src[i] + 0.587 * src[i+1] + 0.114 * src[i+2];
+    L = Math.floor(L / 64) * 64 + 32;
+    // warm-tinted gray
+    const gr = Math.min(255, L * 1.05);
+    const gg = Math.min(255, L * 0.95);
+    const gb = Math.min(255, L * 0.85);
+    // blend grisaille over imprimatura (grisaille is mostly opaque but
+    // lets the warm ground show through in mid-tones)
+    const opacity = 0.85;
+    d[i]   = Math.round(prevData[i] * (1 - opacity) + gr * opacity);
+    d[i+1] = Math.round(prevData[i+1] * (1 - opacity) + gg * opacity);
+    d[i+2] = Math.round(prevData[i+2] * (1 - opacity) + gb * opacity);
+    d[i+3] = 255;
+  }
+  ctx.putImageData(id, 0, 0);
+  // soft blur to mimic brushwork
+  const c2 = makeCanvas();
+  const ctx2 = c2.getContext('2d');
+  ctx2.filter = 'blur(2px)';
+  ctx2.drawImage(c, 0, 0);
+  prevLayerCanvas = copyCanvas(c2);
+  return c2;
+}
+
+// Layer 3: Color blocking over the grisaille
+function processLayer3() {
+  // blur source to get big color shapes
+  const blurred = makeCanvas();
+  const bCtx = blurred.getContext('2d');
+  bCtx.filter = 'blur(10px)';
+  bCtx.drawImage(sourceCanvas, 0, 0);
+  const blurData = bCtx.getImageData(0, 0, imgW, imgH);
+
+  // quantize to ~10 colors
+  const palette = extractPalette(blurData, 10);
+  const bd = blurData.data;
+  const prevData = prevLayerCanvas.getContext('2d').getImageData(0, 0, imgW, imgH).data;
+
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  const id = ctx.createImageData(imgW, imgH);
+  const d = id.data;
+
+  for (let i = 0; i < d.length; i += 4) {
+    const r = bd[i], g = bd[i+1], b = bd[i+2];
+    let bestIdx = 0, bestDist = Infinity;
+    for (let p = 0; p < palette.length; p++) {
+      const dr = r - palette[p][0], dg = g - palette[p][1], db = b - palette[p][2];
+      const dist = dr*dr + dg*dg + db*db;
+      if (dist < bestDist) { bestDist = dist; bestIdx = p; }
+    }
+    // paint color blocks over the grisaille — mostly covers it
+    // but let underpainting influence slightly
+    const opacity = 0.88;
+    d[i]   = Math.round(prevData[i] * (1 - opacity) + palette[bestIdx][0] * opacity);
+    d[i+1] = Math.round(prevData[i+1] * (1 - opacity) + palette[bestIdx][1] * opacity);
+    d[i+2] = Math.round(prevData[i+2] * (1 - opacity) + palette[bestIdx][2] * opacity);
+    d[i+3] = 255;
+  }
+  ctx.putImageData(id, 0, 0);
+
+  const c2 = makeCanvas();
+  const ctx2 = c2.getContext('2d');
+  ctx2.filter = 'blur(2px)';
+  ctx2.drawImage(c, 0, 0);
+  prevLayerCanvas = copyCanvas(c2);
+  return c2;
+}
+
+// Layer 4: Detail building — refine color, add edges
+function processLayer4() {
+  const blurred = makeCanvas();
+  const bCtx = blurred.getContext('2d');
+  bCtx.filter = 'blur(3px)';
+  bCtx.drawImage(sourceCanvas, 0, 0);
+  const blurData = bCtx.getImageData(0, 0, imgW, imgH);
+
+  const palette = extractPalette(blurData, 24);
+  const bd = blurData.data;
+  const src = sourceImageData.data;
+  const prevData = prevLayerCanvas.getContext('2d').getImageData(0, 0, imgW, imgH).data;
+
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  const id = ctx.createImageData(imgW, imgH);
+  const d = id.data;
+
+  for (let i = 0; i < d.length; i += 4) {
+    const r = bd[i], g = bd[i+1], b = bd[i+2];
+    let bestIdx = 0, bestDist = Infinity;
+    for (let p = 0; p < palette.length; p++) {
+      const dr = r - palette[p][0], dg = g - palette[p][1], db = b - palette[p][2];
+      const dist = dr*dr + dg*dg + db*db;
+      if (dist < bestDist) { bestDist = dist; bestIdx = p; }
+    }
+    // blend: 60% new refined color, 20% original detail, 20% previous layer showing through
+    const qr = palette[bestIdx][0], qg = palette[bestIdx][1], qb = palette[bestIdx][2];
+    d[i]   = Math.round(prevData[i] * 0.20 + qr * 0.55 + src[i] * 0.25);
+    d[i+1] = Math.round(prevData[i+1] * 0.20 + qg * 0.55 + src[i+1] * 0.25);
+    d[i+2] = Math.round(prevData[i+2] * 0.20 + qb * 0.55 + src[i+2] * 0.25);
+    d[i+3] = 255;
+  }
+  ctx.putImageData(id, 0, 0);
+
+  const c2 = makeCanvas();
+  const ctx2 = c2.getContext('2d');
+  ctx2.filter = 'blur(1px)';
+  ctx2.drawImage(c, 0, 0);
+  prevLayerCanvas = copyCanvas(c2);
+  return c2;
+}
+
+// Layer 5: Glazing — transparent color saturation over previous work
+function processLayer5() {
+  const c = copyCanvas(prevLayerCanvas);
+  const ctx = c.getContext('2d');
+  const prevData = prevLayerCanvas.getContext('2d').getImageData(0, 0, imgW, imgH).data;
+  const src = sourceImageData.data;
+  const id = ctx.createImageData(imgW, imgH);
+  const d = id.data;
+
+  for (let i = 0; i < d.length; i += 4) {
+    const pr = prevData[i], pg = prevData[i+1], pb = prevData[i+2];
+    // boost saturation of the source as a "glaze target"
+    const gray = 0.299 * src[i] + 0.587 * src[i+1] + 0.114 * src[i+2];
+    const satBoost = 1.6;
+    const gr = Math.min(255, Math.max(0, gray + (src[i] - gray) * satBoost));
+    const gg = Math.min(255, Math.max(0, gray + (src[i+1] - gray) * satBoost));
+    const gb = Math.min(255, Math.max(0, gray + (src[i+2] - gray) * satBoost));
+    // apply glaze transparently over the previous layer
+    const opacity = 0.35;
+    d[i]   = Math.round(pr * (1 - opacity) + gr * opacity);
+    d[i+1] = Math.round(pg * (1 - opacity) + gg * opacity);
+    d[i+2] = Math.round(pb * (1 - opacity) + gb * opacity);
+    d[i+3] = 255;
+  }
+  ctx.putImageData(id, 0, 0);
+  prevLayerCanvas = copyCanvas(c);
+  return c;
+}
+
+// Layer 6: Highlights & finishing — add bright spots and sharpened edges on top
+function processLayer6() {
+  const src = sourceImageData.data;
+  const prevData = prevLayerCanvas.getContext('2d').getImageData(0, 0, imgW, imgH).data;
+  const w = imgW, h = imgH;
+
+  // grayscale for edge/highlight detection
+  const gray = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      gray[y * w + x] = 0.299 * src[i] + 0.587 * src[i+1] + 0.114 * src[i+2];
+    }
+  }
+
+  // sobel edge detection
+  const edges = new Float32Array(w * h);
+  let maxEdge = 0;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const idx = y * w + x;
+      const gx =
+        -gray[(y-1)*w+(x-1)] + gray[(y-1)*w+(x+1)]
+        -2*gray[y*w+(x-1)] + 2*gray[y*w+(x+1)]
+        -gray[(y+1)*w+(x-1)] + gray[(y+1)*w+(x+1)];
+      const gy =
+        -gray[(y-1)*w+(x-1)] - 2*gray[(y-1)*w+x] - gray[(y-1)*w+(x+1)]
+        +gray[(y+1)*w+(x-1)] + 2*gray[(y+1)*w+x] + gray[(y+1)*w+(x+1)];
+      const mag = Math.sqrt(gx*gx + gy*gy);
+      edges[idx] = mag;
+      if (mag > maxEdge) maxEdge = mag;
+    }
+  }
+
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  const id = ctx.createImageData(w, h);
+  const d = id.data;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = y * w + x;
+      const i = idx * 4;
+      const L = gray[idx];
+      const edgeVal = maxEdge > 0 ? (edges[idx] / maxEdge) : 0;
+
+      // start from previous layer (the glazed painting)
+      let r = prevData[i];
+      let g = prevData[i+1];
+      let b = prevData[i+2];
+
+      // sharpen important edges — blend toward source color at edges
+      if (edgeVal > 0.2) {
+        const e = Math.min(1, (edgeVal - 0.2) * 3) * 0.5;
+        r = Math.round(r * (1 - e) + src[i] * e);
+        g = Math.round(g * (1 - e) + src[i+1] * e);
+        b = Math.round(b * (1 - e) + src[i+2] * e);
+      }
+
+      // add highlights in warm white (impasto)
+      if (L > 210) {
+        const hl = Math.min(1, (L - 210) / 40);
+        r = Math.round(r + (255 - r) * hl * 0.7);
+        g = Math.round(g + (245 - g) * hl * 0.7);
+        b = Math.round(b + (220 - b) * hl * 0.7);
+      }
+
+      d[i]   = Math.min(255, r);
+      d[i+1] = Math.min(255, g);
+      d[i+2] = Math.min(255, b);
+      d[i+3] = 255;
+    }
+  }
+  ctx.putImageData(id, 0, 0);
+  prevLayerCanvas = copyCanvas(c);
+  return c;
+}
+
+// --- Layer metadata ---
+const LAYERS = [
+  {
+    num: 1,
+    title: "Imprimatura",
+    subtitle: "Toned ground",
+    process: processLayer1,
+    whatToPaint: "Cover your entire canvas with a thin, transparent wash of Burnt Sienna thinned with odorless mineral spirits (OMS). Wipe with a rag so the canvas texture shows through. This eliminates the intimidating white canvas and gives you a warm middle-value base to work against.",
+    tip: "Use a large brush or rag. The wash should be thin enough to dry in 15-20 minutes. Don't worry about being even — slight variations add character. Let it dry completely before moving to the next layer."
+  },
+  {
+    num: 2,
+    title: "Value Study (Grisaille)",
+    subtitle: "Monochrome underpainting",
+    process: processLayer2,
+    whatToPaint: "Using only Burnt Umber and Titanium White (plus your toned ground showing through as a mid-tone), block in the major light and dark patterns. Squint at your reference to simplify into just 3-4 values. Wipe out lights with a rag, add darks with thin paint.",
+    tip: "Squinting is your superpower here — it blurs detail and reveals the value structure. If your values are right, the painting will work even before you add color. Use thin paint (diluted with OMS). This layer should dry before proceeding."
+  },
+  {
+    num: 3,
+    title: "Color Blocking",
+    subtitle: "Big shapes of color",
+    process: processLayer3,
+    whatToPaint: "Mix and place the major color zones as flat, simplified shapes. Don't blend yet — lay each color area as a distinct patch. Think of it like a color map with 8-10 colors maximum. Cover the entire canvas so no underpainting peeks through unintentionally.",
+    tip: "Mix your colors on the palette first, not on the canvas. Hold your brush at the end for looser marks. Step back frequently (every 2-3 minutes) to check relationships. Colors look different up close than at viewing distance."
+  },
+  {
+    num: 4,
+    title: "Detail Building",
+    subtitle: "Refined color and soft edges",
+    process: processLayer4,
+    whatToPaint: "Now refine the color blocks: blend where edges should be soft, sharpen where edges should be crisp. Add color variations within each zone. Build up paint thickness in lighter areas (thicker paint catches light). Keep shadows thin and transparent.",
+    tip: "Work from dark to light — darks stay thin, lights get thicker (this is called 'fat over lean'). Use a clean brush for blending. Don't overblend — leave some visible brushwork. This is where the painting starts to come alive."
+  },
+  {
+    num: 5,
+    title: "Glazing",
+    subtitle: "Transparent color layers",
+    process: processLayer5,
+    whatToPaint: "Apply thin, transparent layers of color over dry paint to intensify hues, unify areas, or shift color temperature. Mix paint with glazing medium (not just OMS). Warm glazes (Burnt Sienna, Yellow Ochre) push areas forward; cool glazes (Ultramarine) push areas back.",
+    tip: "Less is more with glazing. Use transparent pigments (Alizarin Crimson, Ultramarine Blue, Sap Green, Burnt Sienna). Apply with a soft brush, then lightly smooth. Each glaze layer must dry before the next. This is what gives oil paintings their luminous depth."
+  },
+  {
+    num: 6,
+    title: "Highlights & Finishing",
+    subtitle: "Final details and accents",
+    process: processLayer6,
+    whatToPaint: "Add your brightest highlights and sharpest details last. Use thick, opaque paint (impasto) for highlights — they should sit on top of the surface. Refine the most important edges. Add any small details (catchlights in eyes, bright reflections, fine lines).",
+    tip: "Use a small brush and thick paint for highlights. Only add details where the viewer's eye should go — leave other areas loose. Sign your painting! Step back and look at it from across the room before deciding it's done."
+  }
+];
+
+// --- UI ---
+const uploadArea = document.getElementById('upload-area');
+const fileInput = document.getElementById('file-input');
+const previewSection = document.getElementById('preview-section');
+const progressDiv = document.getElementById('progress');
+const progressText = document.getElementById('progress-text');
+const barFill = document.getElementById('bar-fill');
+const layersContainer = document.getElementById('layers-container');
+const resetBtn = document.getElementById('reset-btn');
+
+uploadArea.addEventListener('click', () => fileInput.click());
+uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('drag-over'); });
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-over'));
+uploadArea.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadArea.classList.remove('drag-over');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files.length) handleFile(fileInput.files[0]); });
+resetBtn.addEventListener('click', () => {
+  previewSection.style.display = 'none';
+  progressDiv.style.display = 'none';
+  layersContainer.innerHTML = '';
+  uploadArea.style.display = '';
+  fileInput.value = '';
+});
+
+function handleFile(file) {
+  if (!file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      initSource(img);
+      uploadArea.style.display = 'none';
+      previewSection.style.display = 'block';
+      processAllLayers();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function processAllLayers() {
+  layersContainer.innerHTML = '';
+  progressDiv.style.display = 'block';
+  barFill.style.width = '0%';
+
+  for (let i = 0; i < LAYERS.length; i++) {
+    const layer = LAYERS[i];
+    progressText.textContent = `Processing layer ${i + 1} of ${LAYERS.length}: ${layer.title}...`;
+    barFill.style.width = `${((i) / LAYERS.length) * 100}%`;
+
+    // yield to let UI update
+    await new Promise(r => setTimeout(r, 50));
+
+    const canvas = layer.process();
+    const layerImageData = canvas.getContext('2d').getImageData(0, 0, imgW, imgH);
+    const palette = (i === 0)
+      ? [[138, 72, 35], [210, 170, 60]]  // hardcoded for imprimatura
+      : extractPalette(layerImageData, i === 5 ? 4 : 6);
+
+    const card = document.createElement('div');
+    card.className = 'layer-card';
+    card.innerHTML = `
+      <div class="card-header">
+        <div class="layer-num">${layer.num}</div>
+        <div>
+          <div class="layer-title">${layer.title}</div>
+          <div class="layer-subtitle">${layer.subtitle}</div>
+        </div>
+      </div>
+      <div class="card-canvas-wrap"></div>
+      <div class="palette-strip">
+        ${palette.map(c => `
+          <div class="palette-swatch">
+            <div class="swatch-color" style="background:rgb(${c[0]},${c[1]},${c[2]})"></div>
+            <div class="swatch-name">${nearestPaintName(c[0], c[1], c[2])}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="card-body">
+        <h4>What to paint</h4>
+        <p>${layer.whatToPaint}</p>
+        <div class="tip-box"><strong>Tip:</strong> ${layer.tip}</div>
+      </div>
+    `;
+    card.querySelector('.card-canvas-wrap').appendChild(canvas);
+    layersContainer.appendChild(card);
+  }
+
+  barFill.style.width = '100%';
+  progressText.textContent = 'All layers ready!';
+  setTimeout(() => { progressDiv.style.display = 'none'; }, 1000);
+}
+</script>
+</body>
+</html>
