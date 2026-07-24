@@ -1,0 +1,12 @@
+{
+  "name": "painting-layers",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Oil Painting Layer Guide — a single-page static web app",
+  "scripts": {
+    "lint": "html-validate index.html"
+  },
+  "devDependencies": {
+    "html-validate": "^9.0.0"
+  }
+}
